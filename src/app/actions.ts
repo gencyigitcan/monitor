@@ -1,114 +1,49 @@
 'use server';
 
-export interface CheckResult {
-    status: 'online' | 'degraded' | 'offline';
-    responseTime: number;
-    statusCode: number;
-    ssl?: {
-        daysRemaining: number;
-        valid: boolean;
-        expiryDate: string;
-    };
-}
+import { headers } from 'next/headers';
+import { z } from 'zod';
+import { checkMonitorUrl, type CheckResult } from '@/lib/monitoring/checker';
+import { SlidingWindowRateLimiter } from '@/lib/security/rate-limit';
 
-async function getSSLExpiry(hostname: string): Promise<{ daysRemaining: number; valid: boolean; expiryDate: string } | null> {
-    const tls = await import('tls');
+export type { CheckResult };
 
-    return new Promise((resolve) => {
-        const socket = tls.connect({
-            host: hostname,
-            port: 443,
-            servername: hostname,
-            rejectUnauthorized: false // We just want to check dates, not strictly fail on self-signed in dev
-        }, () => {
-            const cert = socket.getPeerCertificate();
-            if (cert && cert.valid_to) {
-                const validTo = new Date(cert.valid_to);
-                const now = new Date();
-                const msPerDay = 1000 * 60 * 60 * 24;
-                const daysRemaining = Math.floor((validTo.getTime() - now.getTime()) / msPerDay);
+const urlInputSchema = z.string().trim().min(1).max(2048);
 
-                resolve({
-                    daysRemaining,
-                    valid: daysRemaining > 0,
-                    expiryDate: validTo.toISOString()
-                });
-            } else {
-                resolve(null);
-            }
-            socket.end();
-        });
+// Generous limit to preserve 5s polling across multiple monitors while blocking abuse
+const checkRateLimiter = new SlidingWindowRateLimiter(120, 60_000);
 
-        socket.on('error', () => {
-            resolve(null);
-        });
-
-        // Timeout
-        socket.setTimeout(3000, () => {
-            socket.destroy();
-            resolve(null);
-        });
-    });
+async function getClientKey(): Promise<string> {
+  try {
+    const hdrs = await headers();
+    const forwarded = hdrs.get('x-forwarded-for');
+    if (forwarded) return forwarded.split(',')[0].trim();
+    return hdrs.get('x-real-ip') ?? 'local';
+  } catch {
+    return 'local';
+  }
 }
 
 export async function checkSiteStatus(url: string): Promise<CheckResult> {
-    // Ensure protocol
-    let targetUrl = url;
-    if (!targetUrl.startsWith('http')) {
-        targetUrl = `https://${url}`;
-    }
+  const parsed = urlInputSchema.safeParse(url);
+  if (!parsed.success) {
+    return {
+      status: 'offline',
+      responseTime: 0,
+      statusCode: 0,
+      error: 'Invalid URL',
+    };
+  }
 
-    const start = Date.now();
-    let sslInfo = null;
+  const clientKey = await getClientKey();
+  const limit = checkRateLimiter.check(clientKey);
+  if (!limit.allowed) {
+    return {
+      status: 'degraded',
+      responseTime: 0,
+      statusCode: 429,
+      error: 'Rate limit exceeded',
+    };
+  }
 
-    try {
-        // Run checks in parallel if possible, but let's be sequential for simplicity first or Promise.all
-        // Extract hostname for SSL check
-        try {
-            const urlObj = new URL(targetUrl);
-            if (urlObj.protocol === 'https:') {
-                sslInfo = await getSSLExpiry(urlObj.hostname);
-            }
-        } catch {
-            // Invalid URL format
-        }
-
-        const response = await fetch(targetUrl, {
-            method: 'GET',
-            headers: {
-                'User-Agent': 'Pulse-Monitor/1.0',
-            },
-            // Short timeout to avoid hanging
-            signal: AbortSignal.timeout(5000),
-            cache: 'no-store'
-        });
-
-        const end = Date.now();
-        const duration = end - start;
-
-        let status: 'online' | 'degraded' | 'offline' = 'online';
-
-        if (response.status >= 500) {
-            status = 'offline';
-        } else if (response.status >= 400) {
-            status = 'degraded'; // 404s or 403s might be "degraded" or "offline" depending on definition, using degraded for now
-        } else if (duration > 2000) {
-            status = 'degraded';
-        }
-
-        return {
-            status,
-            responseTime: duration,
-            statusCode: response.status,
-            ssl: sslInfo || undefined
-        };
-
-    } catch {
-        const end = Date.now();
-        return {
-            status: 'offline',
-            responseTime: end - start,
-            statusCode: 0
-        };
-    }
+  return checkMonitorUrl(parsed.data);
 }

@@ -142,7 +142,12 @@ export const StatusCard: React.FC<StatusCardProps> = ({ site, onDelete, onRefres
                         <h3 className="font-bold text-lg">{site.name}</h3>
 
                     </div>
-                    <a href={`https://${site.domain}`} target="_blank" rel="noreferrer" className="text-muted text-sm hover:underline flex items-center gap-1">
+                    <a
+                        href={/^https?:\/\//i.test(site.domain) ? site.domain : `https://${site.domain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted text-sm hover:underline flex items-center gap-1"
+                    >
                         <Globe size={12} /> {site.domain}
                     </a>
                 </div>

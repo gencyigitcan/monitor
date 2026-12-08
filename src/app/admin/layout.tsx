@@ -8,19 +8,21 @@ import { useAuth } from '@/context/AuthContext';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, isLoading, logout } = useAuth();
 
     useEffect(() => {
-        if (!isAuthenticated) {
+        if (!isLoading && !isAuthenticated) {
             router.push('/login');
         }
-    }, [isAuthenticated, router]);
-
-    const { logout } = useAuth();
+    }, [isAuthenticated, isLoading, router]);
 
     const handleLogout = () => {
-        logout();
+        void logout();
     };
+
+    if (isLoading || !isAuthenticated) {
+        return null;
+    }
 
     return (
         <div className="flex min-h-screen">

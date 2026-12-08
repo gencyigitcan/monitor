@@ -58,7 +58,7 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
                     <button onClick={onScrollToDashboard} className="button button-primary" style={{ padding: '0 32px', height: '56px', fontSize: '1.1rem' }}>
                         {t.hero.viewDemo}
                     </button>
-                    <a href="https://github.com/gencyigitcan/monitor" target="_blank" className="button button-secondary" style={{ padding: '0 32px', height: '56px', fontSize: '1.1rem' }}>
+                    <a href="https://github.com/gencyigitcan/monitor" target="_blank" rel="noopener noreferrer" className="button button-secondary" style={{ padding: '0 32px', height: '56px', fontSize: '1.1rem' }}>
                         {t.hero.githubRepo}
                     </a>
                 </div>

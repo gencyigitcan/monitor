@@ -12,6 +12,7 @@ export default function LoginPage() {
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const router = useRouter();
     const { showToast } = useToast();
     const { isSetupComplete, login, register, isAuthenticated } = useAuth();
@@ -23,12 +24,11 @@ export default function LoginPage() {
         }
     }, [isAuthenticated, router]);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
 
         if (!isSetupComplete) {
-            // Registration Mode
             if (!email.includes('@')) {
                 setError('Please enter a valid email address');
                 return;
@@ -41,18 +41,26 @@ export default function LoginPage() {
                 setError(t.login.passwordsDoNotMatch);
                 return;
             }
-            register(email, password);
-            showToast(t.login.accountCreated, 'success');
-            router.push('/admin');
+            setIsSubmitting(true);
+            const result = await register(email, password);
+            setIsSubmitting(false);
+            if (result.ok) {
+                showToast(t.login.accountCreated, 'success');
+                router.push('/admin');
+            } else {
+                setError(result.error ?? t.login.invalidAuth);
+                showToast(result.error ?? t.login.invalidAuth, 'error');
+            }
         } else {
-            // Login Mode
-            const success = login(email, password);
-            if (success) {
+            setIsSubmitting(true);
+            const result = await login(email, password);
+            setIsSubmitting(false);
+            if (result.ok) {
                 showToast(t.login.welcomeBack, 'success');
                 router.push('/admin');
             } else {
-                setError(t.login.invalidAuth);
-                showToast(t.login.invalidAuth, 'error');
+                setError(result.error ?? t.login.invalidAuth);
+                showToast(result.error ?? t.login.invalidAuth, 'error');
             }
         }
     };
@@ -147,8 +155,8 @@ export default function LoginPage() {
 
                     {error && <p className="text-sm text-red-500 mt-2">{error}</p>}
 
-                    <button type="submit" className="button button-primary w-full justify-center">
-                        {isSetupComplete ? t.login.loginButton : t.login.createAccount}
+                    <button type="submit" disabled={isSubmitting} className="button button-primary w-full justify-center">
+                        {isSubmitting ? t.common.loading : isSetupComplete ? t.login.loginButton : t.login.createAccount}
                         <ArrowRight size={18} style={{ marginLeft: '8px' }} />
                     </button>
 
