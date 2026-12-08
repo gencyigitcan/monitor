@@ -30,7 +30,7 @@ export default function LoginPage() {
 
         if (!isSetupComplete) {
             if (!email.includes('@')) {
-                setError('Please enter a valid email address');
+                setError(t.login.invalidEmail);
                 return;
             }
             if (password.length < 6) {
@@ -96,7 +96,7 @@ export default function LoginPage() {
                             border: '1px solid var(--color-border)',
                             borderRadius: 'var(--radius-md)',
                             padding: '0 var(--space-4)',
-                            background: 'white'
+                            background: 'var(--color-bg-card)'
                         }}>
                             <UserPlus size={16} className="text-muted" />
                             <input
@@ -117,7 +117,7 @@ export default function LoginPage() {
                             border: '1px solid var(--color-border)',
                             borderRadius: 'var(--radius-md)',
                             padding: '0 var(--space-4)',
-                            background: 'white'
+                            background: 'var(--color-bg-card)'
                         }}>
                             <Lock size={16} className="text-muted" />
                             <input
@@ -138,7 +138,7 @@ export default function LoginPage() {
                                 border: '1px solid var(--color-border)',
                                 borderRadius: 'var(--radius-md)',
                                 padding: '0 var(--space-4)',
-                                background: 'white'
+                                background: 'var(--color-bg-card)'
                             }}>
                                 <Lock size={16} className="text-muted" />
                                 <input

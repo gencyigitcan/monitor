@@ -39,6 +39,10 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
     }, []);
 
+    useEffect(() => {
+        document.documentElement.lang = locale;
+    }, [locale]);
+
     const toggleLanguage = () => {
         const newLocale = locale === 'en' ? 'tr' : 'en';
         setLocale(newLocale);

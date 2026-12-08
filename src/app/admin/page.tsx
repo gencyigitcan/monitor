@@ -28,9 +28,15 @@ import { useToast } from '@/components/ToastProvider';
 import { useLanguage } from '@/context/LanguageContext';
 
 export default function AdminPage() {
-    const { sites, reorderSites, addSite, updateSite, deleteSite } = useSites();
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [confirmState, setConfirmState] = useState<{ isOpen: boolean, id: string | null }>({ isOpen: false, id: null });
+    const { sites, reorderSites, addSite, updateSite, deleteSite, refreshSite } = useSites();
+    const [modalState, setModalState] = useState<{ isOpen: boolean; editingSite: SiteData | null }>({
+        isOpen: false,
+        editingSite: null,
+    });
+    const [confirmState, setConfirmState] = useState<{ isOpen: boolean; id: string | null }>({
+        isOpen: false,
+        id: null,
+    });
     const { showToast } = useToast();
     const { t } = useLanguage();
 
@@ -48,9 +54,23 @@ export default function AdminPage() {
         }
     };
 
-    const handleAdd = (data: Partial<SiteData>) => {
-        addSite(data);
-        showToast(t.admin.monitorAdded, 'success');
+    const handleSave = (data: Partial<SiteData>, editId?: string) => {
+        if (editId) {
+            updateSite(editId, data);
+            void refreshSite(editId);
+            showToast(t.admin.monitorUpdated, 'success');
+        } else {
+            addSite(data);
+            showToast(t.admin.monitorAdded, 'success');
+        }
+    };
+
+    const openAddModal = () => {
+        setModalState({ isOpen: true, editingSite: null });
+    };
+
+    const openEditModal = (site: SiteData) => {
+        setModalState({ isOpen: true, editingSite: site });
     };
 
     const confirmDelete = (id: string) => {
@@ -67,13 +87,14 @@ export default function AdminPage() {
 
     return (
         <div className="max-w-4xl mx-auto">
-            <div className="flex justify-between items-end mb-8">
+            <div className="flex justify-between items-end mb-8 flex-wrap gap-4">
                 <div>
                     <h1 className="text-2xl font-bold mb-2">{t.admin.manageMonitors}</h1>
                     <p className="text-muted">{t.admin.manageDesc}</p>
                 </div>
                 <button
-                    onClick={() => setIsAddModalOpen(true)}
+                    type="button"
+                    onClick={openAddModal}
                     className="button button-primary"
                 >
                     <Plus size={18} style={{ marginRight: '8px' }} />
@@ -82,15 +103,17 @@ export default function AdminPage() {
             </div>
 
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <SortableContext items={sites.map(s => s.id)} strategy={rectSortingStrategy}>
+                <SortableContext items={sites.map((s) => s.id)} strategy={rectSortingStrategy}>
                     <div className="grid grid-cols-1 gap-4">
-                        {sites.map(site => (
+                        {sites.map((site) => (
                             <SortableItem
                                 key={site.id}
                                 site={site}
                                 isAdmin={true}
                                 onUpdate={updateSite}
+                                onEdit={openEditModal}
                                 onDelete={confirmDelete}
+                                onRefresh={() => refreshSite(site.id)}
                             />
                         ))}
                         {sites.length === 0 && (
@@ -105,9 +128,11 @@ export default function AdminPage() {
             <ResendAlertCard />
 
             <AddSiteModal
-                isOpen={isAddModalOpen}
-                onClose={() => setIsAddModalOpen(false)}
-                onAdd={handleAdd}
+                key={modalState.editingSite?.id ?? (modalState.isOpen ? 'new' : 'closed')}
+                isOpen={modalState.isOpen}
+                initialSite={modalState.editingSite}
+                onClose={() => setModalState({ isOpen: false, editingSite: null })}
+                onSave={handleSave}
             />
 
             <ConfirmModal
