@@ -21,7 +21,7 @@ import { Plus } from 'lucide-react';
 import { SortableItem } from '@/components/SortableItem';
 import { AddSiteModal } from '@/components/AddSiteModal';
 import { ConfirmModal } from '@/components/ConfirmModal';
-import { SiteData } from '@/components/StatusCard';
+import type { SiteData } from '@/types/monitor';
 import { useSites } from '@/context/SiteContext';
 import { useToast } from '@/components/ToastProvider';
 import { useLanguage } from '@/context/LanguageContext';

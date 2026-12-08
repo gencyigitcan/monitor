@@ -3,7 +3,8 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { StatusCard, SiteData } from './StatusCard';
+import { StatusCard } from './StatusCard';
+import type { SiteData } from '@/types/monitor';
 
 interface SortableItemProps {
     site: SiteData;

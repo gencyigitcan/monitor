@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
-import { SiteData } from './StatusCard';
+import type { SiteData, MonitorType } from '@/types/monitor';
 
 interface AddSiteModalProps {
     isOpen: boolean;
@@ -13,19 +13,16 @@ interface AddSiteModalProps {
 export const AddSiteModal: React.FC<AddSiteModalProps> = ({ isOpen, onClose, onAdd }) => {
     const [name, setName] = useState('');
     const [domain, setDomain] = useState('');
-    const [type, setType] = useState('https');
+    const [type, setType] = useState<MonitorType>('https');
 
     if (!isOpen) return null;
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         onAdd({
-            name,
-            domain,
-            status: 'online',
-            responseTime: Math.floor(Math.random() * 200) + 20,
-            lastChecked: 'Just now',
-            ssl: true
+            name: name.trim(),
+            domain: domain.trim(),
+            type,
         });
         // Reset
         setName('');
@@ -83,7 +80,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ isOpen, onClose, onA
                         <select
                             className="input"
                             value={type}
-                            onChange={(e) => setType(e.target.value)}
+                            onChange={(e) => setType(e.target.value as MonitorType)}
                         >
                             <option value="https">HTTPS</option>
                             <option value="http">HTTP</option>

@@ -4,18 +4,9 @@ import React, { useState } from 'react';
 import { BadgeCheck, BadgeAlert, RefreshCw, GripVertical, Clock, Globe, Activity } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 import { useLanguage } from '@/context/LanguageContext';
+import type { SiteData } from '@/types/monitor';
 
-export interface SiteData {
-    id: string;
-    name: string;
-    domain: string;
-    status: 'online' | 'degraded' | 'offline';
-    responseTime: number;
-    lastChecked: string;
-    ssl: boolean;
-    sslDaysRemaining?: number;
-    history?: number[];
-}
+export type { SiteData };
 
 interface StatusCardProps {
     site: SiteData;
