@@ -64,10 +64,11 @@ src/
 4. **`alert_logs`**: `id`, `monitorId`, `type` (`down` | `recovery` | `ssl_expiring`), `recipient`, `sentAt`, `providerMessageId` (Resend cooldown & kota koruması için)
 5. **`admin_users`**: `id`, `email`, `passwordHash`, `createdAt`
 
-### Veritabanı Seçeneği (Karar Noktası)
-v2.0 uygulamasında Vercel ile tam uyumlu ücretsiz katmanlı bir veritabanı seçilecek:
-- **Seçenek A (Önerilen):** **Turso (libSQL / SQLite)** veya **Neon (PostgreSQL)** + **Drizzle ORM** — Ücretsiz planı çok cömert, soğuk başlangıcı hızlı, tip güvenli.
-- **Seçenek B:** **Supabase (PostgreSQL)** + **Drizzle/Prisma**.
-- **Seçenek C:** **Upstash Redis / Vercel KV** — Çok hafif ama geçmiş sorguları ve incident kayıtları için ilişkisel veritabanı kadar esnek değil.
+### Veritabanı ve Kalıcılık Stratejisi (Kesinleşen Karar)
+Mevcut canlı yapı **bozulmayacak** ve sıfır maliyet ilkesi korunacaktır:
+1. **Varsayılan Mod (Sıfır Kurulum / Mevcut Uyumluluk):** Harici veritabanı zorunluluğu olmadan, mevcut çalışan akışı koruyan temiz bir **Storage Adapter / Repository** katmanı kullanılır.
+2. **Opsiyonel Ücretsiz Kalıcı Katman (Daha Kapsamlı & 0 \$ Alternatif):** İstenildiğinde tek bir ortam değişkeni (`DATABASE_URL`) ile geçilebilecek en kapsamlı ücretsiz alternatif olarak **Turso (libSQL / SQLite)** (ücretsiz plan: 9 GB depolama, ayda 1 milyar okuma, soğuk başlangıç yok, \$0/ay) mimari olarak desteklenecektir.
 
-> Karar kullanıcı onayıyla `08-roadmap-v2.md` üzerinden kesinleştirilecektir.
+### İzleme (Polling) Stratejisi (Kesinleşen Karar)
+- Mevcut çalışan istemci + Server Action izleme yapısı **korunacaktır**.
+- Bu yapının içindeki hatalar (staled closure, `useEffect` bağımlılığı yüzünden sıfırlanan interval, temizlenmeyen `setTimeout`, SSL + HTTP ardışık gecikme şişmesi ve SSRF açığı) giderilerek kararlı ve güvenli hale getirilecektir.

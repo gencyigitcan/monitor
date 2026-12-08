@@ -25,10 +25,10 @@ Bu projede çalışan tüm yapay zeka ajanları (Antigravity, Claude Code, Codex
 - İkon butonlarının tamamında `aria-label` bulunmalıdır.
 
 ## 5. Teslim Öncesi Doğrulama Kontrol Listesi (PR Gate)
-Her branch push edilmeden önce şu kontroller geçmelidir:
-- [ ] `npx tsc --noEmit` hatasız
-- [ ] `npm run lint` hatasız
-- [ ] `npm test` (eklendikten sonra) tüm testler yeşil
-- [ ] `npm run build` hatasız
+Her branch push edilmeden önce şu kontroller geçmelidir (yalnızca `pnpm` kullanılır):
+- [ ] `pnpm typecheck` hatasız
+- [ ] `pnpm lint` hatasız
+- [ ] `pnpm test` tüm testler yeşil
+- [ ] `pnpm build` hatasız
 - [ ] Yeni/değişen ortam değişkenleri `.env.example` dosyasına eklendi
 - [ ] İlgili `docs/agents/*.md` dosyası mimari değişiklik varsa güncellendi

@@ -14,12 +14,12 @@ Bu yol haritası, mevcut canlı uygulamayı bozmadan adım adım **v2.0.0** sür
 
 ---
 
-## Faz 1 — CI/CD Temeli, Paket Hijyeni ve Test Altyapısı
+## Faz 1 — CI/CD Temeli, `pnpm` Standardizasyonu ve Test Altyapısı
 - **Branch:** `chore/v2-ci-cd-foundation`
 - **Kapsam:**
-  - Çift lockfile çakışmasının giderilmesi (`pnpm-lock.yaml` vs `package-lock.json` tekilleştirme).
+  - Tüm yapının **`pnpm`** ile standardize edilmesi (`package-lock.json` silinir, `pnpm-lock.yaml` takip edilir, `packageManager` alanı eklenir).
   - `.env.example` oluşturulması.
-  - GitHub Actions (`ci.yml`: typecheck, lint, test, build) iş akışının eklenmesi.
+  - GitHub Actions (`ci.yml`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`) iş akışının eklenmesi.
   - Vitest test altyapısının kurulması.
   - Ölü dosyaların (`LoginModal.tsx`) ve kullanılmayan import'ların temizlenmesi.
 
@@ -36,13 +36,12 @@ Bu yol haritası, mevcut canlı uygulamayı bozmadan adım adım **v2.0.0** sür
 
 ---
 
-## Faz 3 — Veritabanı Kalıcılığı ve Sunucu Taraflı İzleme (Cron)
-- **Branch:** `feat/v2-persistence-and-cron`
+## Faz 3 — İzleme Motoru İyileştirmesi ve Esnek Depolama Katmanı
+- **Branch:** `feat/v2-monitoring-and-storage`
 - **Kapsam:**
-  - Seçilen veritabanı (örn. Turso/Neon + Drizzle ORM) şeması: `monitors`, `check_logs`, `incidents`, `alert_logs`, `admin_users`.
-  - CRUD API uç noktaları (`/api/monitors`, `/api/monitors/[id]`, `/api/monitors/reorder`).
-  - `GET /api/cron/check` (`CRON_SECRET` korumalı) zamanlanmış kontrol motoru ve `vercel.json` cron tanımı.
-  - `SiteContext` içindeki bozuk 5 saniyelik polling ve `localStorage` bağımlılığının kaldırılarak sunucu verisine bağlanması.
+  - Mevcut çalışan polling yapısının korunarak hatalarının giderilmesi (`SiteContext` stale closure, biriken `setTimeout` ve gereksiz interval sıfırlanması düzeltmeleri).
+  - Mevcut canlı yapıyı bozmayan temiz **Storage Adapter** soyutlaması (varsayılan sıfır kurulum modu + opsiyonel ücretsiz **Turso libSQL** uyumluluğu).
+  - Merkezi `src/types/monitor.ts` tip tanımları ve `crypto.randomUUID()` geçişi.
 
 ---
 
@@ -60,7 +59,7 @@ Bu yol haritası, mevcut canlı uygulamayı bozmadan adım adım **v2.0.0** sür
 - **Branch:** `feat/v2-ui-ux-overhaul`
 - **Kapsam:**
   - Tailwind CSS v4 kurulumu ve sıcak Pulse renk token'larının (`--color-bg-app`, `--color-primary`) korunması + **Dark Mode** desteği.
-  - Genel Sistem Durum Bandı (Overall Status Banner), 24s/30g uptime yüzdesi ve durum çubukları.
+  - Genel Sistem Durum Bandı (Overall Status Banner), uptime özeti ve durum çubukları.
   - Admin panelinde eksik **Silme (Delete)** ve **Düzenleme (Edit)** akışlarının tamamlanması; mobil uyumlu responsive yan menü (drawer).
   - Tüm eksik TR/EN çevirilerin tamamlanması, dinamik `<html lang>`.
   - Modal erişilebilirliği (`Escape`, `role="dialog"`, `aria-label`).
@@ -71,12 +70,12 @@ Bu yol haritası, mevcut canlı uygulamayı bozmadan adım adım **v2.0.0** sür
 - **Branch:** `chore/v2-release`
 - **Kapsam:**
   - `package.json` sürümünün `2.0.0` yapılması.
-  - `README.md` dosyasının v2.0 mimarisi, ortam değişkenleri ve kurulum adımlarıyla baştan güncellenmesi.
-  - Son uçtan uca doğrulama (lint, typecheck, test, build) ve `v2.0.0` Git tag + GitHub Release.
+  - `README.md` dosyasının v2.0 mimarisi, `pnpm` komutları, ortam değişkenleri ve kurulum adımlarıyla baştan güncellenmesi.
+  - Son uçtan uca doğrulama (`pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`) ve `v2.0.0` Git tag + GitHub Release.
 
 ---
 
-## Başlamadan Önce Onay Bekleyen 3 Karar
-1. **Veritabanı Tercihi:** Turso (libSQL/SQLite, ücretsiz plan) mı yoksa Neon / Supabase (PostgreSQL, ücretsiz plan) mı kullanalım?
-2. **Paket Yöneticisi:** `npm` (`package-lock.json`) ile mi yoksa `pnpm` (`pnpm-lock.yaml`) ile mi devam edelim?
-3. **Cron Çalıştırma Yöntemi:** Vercel Cron (ücretsiz Hobby planda günde 1 kez sınırlı) yerine sık kontrol (ör. 1-5 dakikada bir) için GitHub Actions scheduled workflow veya ücretsiz harici cron (cron-job.org) destekli `/api/cron/check` uç noktası mı kuralım? *(Öneri: `/api/cron/check` uç noktasını `CRON_SECRET` ile koruyup hem Vercel Cron hem de ücretsiz 5 dakikalık GitHub Actions/cron-job.org ile çalışacak şekilde tasarlamak.)*
+## Kesinleşen Mimari Kararlar
+1. **Veritabanı / Kalıcılık:** Mevcut canlı yapı bozulmaz (sıfır maliyet). Temiz bir Storage Adapter katmanı kurulur; ileride istenirse \$0/ay **Turso (libSQL/SQLite)** ücretsiz planına geçilebilir.
+2. **Paket Yöneticisi:** Tüm depo tek standart olarak **`pnpm`** kullanır (`package-lock.json` kaldırılır, `pnpm-lock.yaml` takip edilir).
+3. **İzleme / Polling:** Mevcut çalışan izleme yapısı korunur; harici cron zorunlu tutulmaz, yalnızca polling bug'ları ve SSRF/latency sorunları düzeltilir.

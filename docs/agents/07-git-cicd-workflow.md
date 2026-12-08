@@ -26,11 +26,11 @@
 ## 4. Planlanan GitHub Actions CI/CD Hattı (`.github/workflows/`)
 
 ### `ci.yml` (Her PR ve `main` push'unda otomatik çalışır)
-1. **Paket Yöneticisi Standardizasyonu:** Tek lockfile (`package-lock.json` veya `pnpm-lock.yaml` — karar sonrası diğeri silinir).
-2. **Type Check:** `npx tsc --noEmit`
-3. **Lint:** `npm run lint`
-4. **Unit & Security Tests:** `npm test` (Vitest — SSRF guard, alert cooldown/retry, auth hashing testleri)
-5. **Production Build:** `npm run build`
+1. **Paket Yöneticisi Standardı (`pnpm`):** Depo tamamen **`pnpm`** (`pnpm-lock.yaml`) ile yönetilir; `package-lock.json` kaldırılır. CI'da `pnpm/action-setup` + `pnpm install --frozen-lockfile` kullanılır.
+2. **Type Check:** `pnpm typecheck` (`tsc --noEmit`)
+3. **Lint:** `pnpm lint`
+4. **Unit & Security Tests:** `pnpm test` (Vitest — SSRF guard, alert cooldown/retry, auth hashing testleri)
+5. **Production Build:** `pnpm build`
 
 ### `release.yml` (v2.0.0 etiketi atıldığında)
 - Otomatik GitHub Release oluşturma ve changelog üretimi.
@@ -38,7 +38,7 @@
 ### Vercel Preview & Production Deployment
 - Her PR açıldığında Vercel otomatik **Preview URL** üretir.
 - `main` dalına merge sonrası **Production** yayına alınır.
-- Üretim ortamında `vercel.json` (veya harici ücretsiz cron servisi) ile `/api/cron/check` düzenli tetiklenir.
+- Mevcut çalışan izleme/polling yapısı korunur; harici cron servisi zorunlu tutulmaz.
 
 ## 5. Sıralı Branch ve Push Akışı
 Her fazda izlenecek adımlar:
