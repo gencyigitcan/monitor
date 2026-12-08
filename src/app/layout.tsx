@@ -4,6 +4,7 @@ import { ToastProvider } from "@/components/ToastProvider";
 import { SiteProvider } from "@/context/SiteContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 
 const inter = Inter({ subsets: ["latin"] });
 export const metadata = {
@@ -19,15 +20,17 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <AuthProvider>
-          <LanguageProvider>
-            <SiteProvider>
-              <ToastProvider>
-                {children}
-              </ToastProvider>
-            </SiteProvider>
-          </LanguageProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <LanguageProvider>
+              <SiteProvider>
+                <ToastProvider>
+                  {children}
+                </ToastProvider>
+              </SiteProvider>
+            </LanguageProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

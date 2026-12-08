@@ -3,16 +3,26 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { StatusCard, SiteData } from './StatusCard';
+import { StatusCard } from './StatusCard';
+import type { SiteData } from '@/types/monitor';
 
 interface SortableItemProps {
     site: SiteData;
     isAdmin: boolean;
     onUpdate: (id: string, data: Partial<SiteData>) => void;
+    onEdit?: (site: SiteData) => void;
     onDelete: (id: string) => void;
+    onRefresh?: () => void;
 }
 
-export const SortableItem: React.FC<SortableItemProps> = ({ site, isAdmin, onUpdate, onDelete }) => {
+export const SortableItem: React.FC<SortableItemProps> = ({
+    site,
+    isAdmin,
+    onUpdate,
+    onEdit,
+    onDelete,
+    onRefresh,
+}) => {
     const {
         attributes,
         listeners,
@@ -35,7 +45,9 @@ export const SortableItem: React.FC<SortableItemProps> = ({ site, isAdmin, onUpd
             <StatusCard
                 site={site}
                 onUpdate={onUpdate}
+                onEdit={isAdmin ? onEdit : undefined}
                 onDelete={isAdmin ? onDelete : undefined}
+                onRefresh={onRefresh}
                 dragHandleProps={isAdmin ? { ...attributes, ...listeners } : undefined}
             />
         </div>

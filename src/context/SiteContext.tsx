@@ -1,141 +1,205 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { SiteData } from '@/components/StatusCard';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import type { SiteData } from '@/types/monitor';
 import { checkSiteStatus } from '@/app/actions';
+import { localMonitorStorage } from '@/lib/storage/local-adapter';
+import { applyCheckResult } from '@/lib/storage/uptime';
 
 interface SiteContextType {
-    sites: SiteData[];
-    setSites: React.Dispatch<React.SetStateAction<SiteData[]>>;
-    addSite: (site: Partial<SiteData>) => void;
-    updateSite: (id: string, data: Partial<SiteData>) => void;
-    deleteSite: (id: string) => void;
-    reorderSites: (newSites: SiteData[]) => void;
-    refreshSite: (id: string) => Promise<void>;
+  sites: SiteData[];
+  setSites: React.Dispatch<React.SetStateAction<SiteData[]>>;
+  addSite: (site: Partial<SiteData>) => void;
+  updateSite: (id: string, data: Partial<SiteData>) => void;
+  deleteSite: (id: string) => void;
+  reorderSites: (newSites: SiteData[]) => void;
+  refreshSite: (id: string) => Promise<void>;
 }
 
 const SiteContext = createContext<SiteContextType | undefined>(undefined);
 
 export const useSites = () => {
-    const context = useContext(SiteContext);
-    if (!context) throw new Error('useSites must be used within a SiteProvider');
-    return context;
+  const context = useContext(SiteContext);
+  if (!context) throw new Error('useSites must be used within a SiteProvider');
+  return context;
 };
 
 const INITIAL_SITES: SiteData[] = [
-    {
-        id: '1',
-        name: 'Marketing Website',
-        domain: 'pulse.io',
-        status: 'online',
-        responseTime: 45,
-        lastChecked: 'Today at 09:00',
-        ssl: true
-    },
-    {
-        id: '2',
-        name: 'API Service',
-        domain: 'api.pulse.io',
-        status: 'online',
-        responseTime: 120,
-        lastChecked: 'Today at 09:01',
-        ssl: true
-    },
+  {
+    id: '1',
+    name: 'Marketing Website',
+    domain: 'pulse.io',
+    type: 'https',
+    status: 'online',
+    responseTime: 45,
+    lastChecked: 'Today at 09:00',
+    ssl: true,
+  },
+  {
+    id: '2',
+    name: 'API Service',
+    domain: 'api.pulse.io',
+    type: 'api',
+    status: 'online',
+    responseTime: 120,
+    lastChecked: 'Today at 09:01',
+    ssl: true,
+  },
 ];
 
 export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const [sites, setSites] = useState<SiteData[]>(INITIAL_SITES);
-    const [isLoaded, setIsLoaded] = useState(false);
+  const [sites, setSites] = useState<SiteData[]>(INITIAL_SITES);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const sitesRef = useRef<SiteData[]>(sites);
 
-    // Load from localStorage
-    useEffect(() => {
-        const saved = localStorage.getItem('pulse_sites');
-        if (saved) {
-            try {
-                setSites(JSON.parse(saved));
-            } catch (e) {
-                console.error("Failed to load sites", e);
-            }
-        }
-        setIsLoaded(true);
-    }, []);
+  useEffect(() => {
+    sitesRef.current = sites;
+  }, [sites]);
 
-    // Save to localStorage
-    useEffect(() => {
-        if (isLoaded) {
-            localStorage.setItem('pulse_sites', JSON.stringify(sites));
-        }
-    }, [sites, isLoaded]);
-
-    // Automatic polling
-    useEffect(() => {
-        if (!isLoaded || sites.length === 0) return;
-
-        const interval = setInterval(() => {
-            sites.forEach((site, index) => {
-                // Stagger checks slightly
-                setTimeout(() => refreshSite(site.id), index * 200);
-            });
-        }, 5000); // Check every 5 seconds
-
-        return () => clearInterval(interval);
-    }, [isLoaded, sites]); // restart timer if sites change (add/remove/update)
-
-    const addSite = (newSiteData: Partial<SiteData>) => {
-        const newSite: SiteData = {
-            id: Math.random().toString(36).substr(2, 9),
-            name: newSiteData.name || 'Untitled',
-            domain: newSiteData.domain || '',
-            status: 'online',
-            responseTime: 0,
-            lastChecked: 'Pending...',
-            ssl: true,
-            ...newSiteData
-        } as SiteData;
-
-        setSites(prev => [...prev, newSite]);
+  // Load via validated Storage Adapter (migrates existing v1 pulse_sites cleanly)
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const saved = localMonitorStorage.load();
+      if (saved) {
+        setSites(saved);
+      }
+      setIsLoaded(true);
+    });
+    return () => {
+      cancelled = true;
     };
+  }, []);
 
-    const updateSite = (id: string, updatedData: Partial<SiteData>) => {
-        setSites(prev => prev.map(s => s.id === id ? { ...s, ...updatedData } : s));
+  // Persist via Storage Adapter
+  useEffect(() => {
+    if (isLoaded) {
+      localMonitorStorage.save(sites);
+    }
+  }, [sites, isLoaded]);
+
+  const updateSite = useCallback((id: string, updatedData: Partial<SiteData>) => {
+    setSites((prev) => prev.map((s) => (s.id === id ? { ...s, ...updatedData } : s)));
+  }, []);
+
+  const refreshSite = useCallback(async (id: string) => {
+    const site = sitesRef.current.find((s) => s.id === id);
+    if (!site) return;
+
+    try {
+      const result = await checkSiteStatus(site.domain);
+      let pendingTransition: 'down' | 'recovered' | 'none' = 'none';
+      let updatedSnapshot: SiteData | null = null;
+
+      setSites((prev) =>
+        prev.map((s) => {
+          if (s.id !== id) return s;
+          const { updated, transition } = applyCheckResult(s, result);
+          pendingTransition = transition;
+          updatedSnapshot = updated;
+          return updated;
+        }),
+      );
+
+      const snapshot = updatedSnapshot as SiteData | null;
+      if (snapshot && pendingTransition !== 'none') {
+        void fetch('/api/alerts/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            monitorId: snapshot.id,
+            monitorName: snapshot.name,
+            domain: snapshot.domain,
+            type: pendingTransition,
+            statusCode: result.statusCode,
+            responseTime: result.responseTime,
+            errorCode: result.errorCode,
+            errorDetail: result.error,
+            sslDaysRemaining: result.ssl?.daysRemaining,
+          }),
+        }).catch(() => {});
+      }
+
+      if (snapshot && result.ssl && result.ssl.daysRemaining <= 14) {
+        void fetch('/api/alerts/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            monitorId: snapshot.id,
+            monitorName: snapshot.name,
+            domain: snapshot.domain,
+            type: 'ssl_expiring',
+            sslDaysRemaining: result.ssl.daysRemaining,
+            sslExpiryDate: result.ssl.expiryDate,
+            sslAuthorized: result.ssl.authorized,
+          }),
+        }).catch(() => {});
+      }
+    } catch (error) {
+      console.error('Failed to check site', error);
+    }
+  }, []);
+
+  const addSite = useCallback(
+    (newSiteData: Partial<SiteData>) => {
+      const newSite: SiteData = {
+        id: crypto.randomUUID(),
+        name: newSiteData.name?.trim() || 'Untitled',
+        domain: newSiteData.domain?.trim() || '',
+        type: newSiteData.type ?? 'https',
+        status: 'online',
+        responseTime: 0,
+        lastChecked: 'Pending...',
+        ssl: true,
+        consecutiveFailures: 0,
+        checksTotal: 0,
+        checksPassed: 0,
+      };
+
+      sitesRef.current = [...sitesRef.current, newSite];
+      setSites((prev) => [...prev, newSite]);
+      void refreshSite(newSite.id);
+    },
+    [refreshSite],
+  );
+
+  const deleteSite = useCallback((id: string) => {
+    setSites((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  const reorderSites = useCallback((newSites: SiteData[]) => {
+    setSites(newSites);
+  }, []);
+
+  // Automatic polling (preserves existing 5s interval without leaking timers)
+  useEffect(() => {
+    if (!isLoaded) return;
+
+    const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+
+    const interval = setInterval(() => {
+      sitesRef.current.forEach((site, index) => {
+        const timer = setTimeout(() => {
+          pendingTimers.delete(timer);
+          void refreshSite(site.id);
+        }, index * 200);
+        pendingTimers.add(timer);
+      });
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+      pendingTimers.forEach(clearTimeout);
+      pendingTimers.clear();
     };
+  }, [isLoaded, refreshSite]);
 
-    const deleteSite = (id: string) => {
-        setSites(prev => prev.filter(s => s.id !== id));
-    };
-
-    const reorderSites = (newSites: SiteData[]) => {
-        setSites(newSites);
-    };
-
-    const refreshSite = async (id: string) => {
-        const site = sites.find(s => s.id === id);
-        if (!site) return;
-
-        try {
-            const result = await checkSiteStatus(site.domain);
-            const now = new Date();
-            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-            updateSite(id, {
-                status: result.status,
-                responseTime: result.responseTime,
-                lastChecked: `Today at ${timeString}`,
-                ssl: result.ssl ? result.ssl.valid : site.ssl,
-                sslDaysRemaining: result.ssl ? result.ssl.daysRemaining : undefined,
-                history: [...(site.history || []), result.responseTime].slice(-20) // Keep last 20
-            });
-        } catch (error) {
-            console.error("Failed to check site", error);
-        }
-    };
-
-    // Auto-refresh logic could stay here or component level. 
-    // Keeping it simple: component triggering ensures we only check when viewing.
-
-    return (
-        <SiteContext.Provider value={{ sites, setSites, addSite, updateSite, deleteSite, reorderSites, refreshSite }}>
-            {children}
-        </SiteContext.Provider>
-    );
+  return (
+    <SiteContext.Provider
+      value={{ sites, setSites, addSite, updateSite, deleteSite, reorderSites, refreshSite }}
+    >
+      {children}
+    </SiteContext.Provider>
+  );
 };

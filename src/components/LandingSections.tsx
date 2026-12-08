@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Activity, ArrowRight, Shield, Zap, Globe } from 'lucide-react';
+import { Activity, Shield, Zap, Globe } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void }) => {
@@ -10,8 +10,8 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
     return (
         <section className="flex flex-col items-center justify-center text-center animate-fade-in" style={{
             padding: 'var(--space-12) 0',
-            minHeight: '60vh',
-            background: 'linear-gradient(180deg, var(--color-bg-app) 0%, #FFF5F2 100%)',
+            minHeight: '52vh',
+            background: 'linear-gradient(180deg, var(--color-bg-app) 0%, var(--color-hero-end) 100%)',
             marginBottom: 'var(--space-12)',
             borderRadius: '0 0 var(--radius-lg) var(--radius-lg)'
         }}>
@@ -21,7 +21,8 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
                     alignItems: 'center',
                     gap: '8px',
                     padding: '8px 16px',
-                    background: 'white',
+                    background: 'var(--color-bg-card)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: 'var(--radius-full)',
                     boxShadow: 'var(--shadow-sm)',
                     marginBottom: 'var(--space-6)',
@@ -34,10 +35,10 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
                 </div>
 
                 <h1 className="font-bold" style={{
-                    fontSize: '3.5rem',
-                    lineHeight: 1.1,
+                    fontSize: 'clamp(2.1rem, 5vw, 3.5rem)',
+                    lineHeight: 1.12,
                     marginBottom: 'var(--space-6)',
-                    background: 'linear-gradient(135deg, var(--color-text-main) 0%, var(--color-primary-dark) 100%)',
+                    background: 'linear-gradient(135deg, var(--color-text-main) 0%, var(--color-primary) 100%)',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
                     letterSpacing: '-0.02em',
@@ -47,18 +48,18 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
                 </h1>
 
                 <p className="text-muted" style={{
-                    fontSize: '1.25rem',
+                    fontSize: 'clamp(1rem, 2.2vw, 1.25rem)',
                     maxWidth: '600px',
                     margin: '0 auto var(--space-8)'
                 }}>
                     {t.hero.subtitle}
                 </p>
 
-                <div className="flex gap-4 justify-center">
-                    <button onClick={onScrollToDashboard} className="button button-primary" style={{ padding: '0 32px', height: '56px', fontSize: '1.1rem' }}>
+                <div className="flex gap-4 justify-center flex-wrap">
+                    <button onClick={onScrollToDashboard} className="button button-primary" style={{ padding: '0 32px', height: '52px', fontSize: '1.05rem' }}>
                         {t.hero.viewDemo}
                     </button>
-                    <a href="https://github.com/gencyigitcan/monitor" target="_blank" className="button button-secondary" style={{ padding: '0 32px', height: '56px', fontSize: '1.1rem' }}>
+                    <a href="https://github.com/gencyigitcan/monitor" target="_blank" rel="noopener noreferrer" className="button button-secondary" style={{ padding: '0 32px', height: '52px', fontSize: '1.05rem' }}>
                         {t.hero.githubRepo}
                     </a>
                 </div>
@@ -70,7 +71,6 @@ export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void 
 export const Features = () => {
     const { t } = useLanguage();
 
-    // We recreate features array inside component to use current 't'
     const features = [
         {
             icon: <Zap size={24} color="var(--color-accent)" />,
@@ -91,13 +91,14 @@ export const Features = () => {
 
     return (
         <section className="container" style={{ marginBottom: 'var(--space-12)' }}>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+            <div className="grid grid-cols-1 gap-8" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
                 {features.map((f, i) => (
-                    <div key={i} className="card" style={{ padding: '2rem', border: 'none', background: 'transparent', boxShadow: 'none' }}>
+                    <div key={i} className="card" style={{ padding: '1.75rem', border: 'none', background: 'transparent', boxShadow: 'none' }}>
                         <div style={{
                             width: '48px',
                             height: '48px',
-                            background: 'white',
+                            background: 'var(--color-bg-card)',
+                            border: '1px solid var(--color-border)',
                             borderRadius: '12px',
                             display: 'flex',
                             alignItems: 'center',
