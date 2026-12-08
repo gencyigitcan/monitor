@@ -21,6 +21,7 @@ import { Plus } from 'lucide-react';
 import { SortableItem } from '@/components/SortableItem';
 import { AddSiteModal } from '@/components/AddSiteModal';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { SiteData } from '@/components/StatusCard';
 import { useSites } from '@/context/SiteContext';
 import { useToast } from '@/components/ToastProvider';
 import { useLanguage } from '@/context/LanguageContext';
@@ -46,7 +47,7 @@ export default function AdminPage() {
         }
     };
 
-    const handleAdd = (data: any) => {
+    const handleAdd = (data: Partial<SiteData>) => {
         addSite(data);
         showToast(t.admin.monitorAdded, 'success');
     };

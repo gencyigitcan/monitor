@@ -26,19 +26,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const router = useRouter();
 
     useEffect(() => {
-        // Check if setup is complete (password exists)
-        const storedHash = localStorage.getItem('pulse_admin_hash');
-        if (storedHash) {
-            setIsSetupComplete(true);
-        }
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            const storedHash = localStorage.getItem('pulse_admin_hash');
+            if (storedHash) {
+                setIsSetupComplete(true);
+            }
 
-        // Check if already logged in (session)
-        const session = localStorage.getItem('pulse_session');
-        if (session === 'active') {
-            setIsAuthenticated(true);
-        }
+            const session = localStorage.getItem('pulse_session');
+            if (session === 'active') {
+                setIsAuthenticated(true);
+            }
 
-        setIsLoading(false);
+            setIsLoading(false);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const login = (email: string, password: string) => {

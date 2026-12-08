@@ -13,7 +13,6 @@ export interface CheckResult {
 
 async function getSSLExpiry(hostname: string): Promise<{ daysRemaining: number; valid: boolean; expiryDate: string } | null> {
     const tls = await import('tls');
-    const net = await import('net');
 
     return new Promise((resolve) => {
         const socket = tls.connect({
@@ -70,7 +69,7 @@ export async function checkSiteStatus(url: string): Promise<CheckResult> {
             if (urlObj.protocol === 'https:') {
                 sslInfo = await getSSLExpiry(urlObj.hostname);
             }
-        } catch (e) {
+        } catch {
             // Invalid URL format
         }
 
@@ -104,7 +103,7 @@ export async function checkSiteStatus(url: string): Promise<CheckResult> {
             ssl: sslInfo || undefined
         };
 
-    } catch (error) {
+    } catch {
         const end = Date.now();
         return {
             status: 'offline',

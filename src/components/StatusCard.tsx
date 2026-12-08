@@ -23,7 +23,7 @@ interface StatusCardProps {
     onDelete?: (id: string) => void;
     onRefresh?: () => void;
     isDragOverlay?: boolean;
-    dragHandleProps?: any;
+    dragHandleProps?: React.HTMLAttributes<HTMLDivElement>;
 }
 
 // Sparkline Component
@@ -57,7 +57,7 @@ const Sparkline = ({ data, color }: { data: number[], color: string }) => {
     );
 };
 
-export const StatusCard: React.FC<StatusCardProps> = ({ site, onUpdate, onDelete, onRefresh, isDragOverlay, dragHandleProps }) => {
+export const StatusCard: React.FC<StatusCardProps> = ({ site, onDelete, onRefresh, isDragOverlay, dragHandleProps }) => {
     const { t } = useLanguage();
     const [isRefreshing, setIsRefreshing] = useState(false);
 

@@ -21,16 +21,22 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const [locale, setLocale] = useState<Locale>('en');
 
     useEffect(() => {
-        const saved = localStorage.getItem('pulse_locale') as Locale;
-        if (saved && (saved === 'en' || saved === 'tr')) {
-            setLocale(saved);
-        } else {
-            // Auto-detect browser language
-            const browserLang = navigator.language.split('-')[0];
-            if (browserLang === 'tr') {
-                setLocale('tr');
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            const saved = localStorage.getItem('pulse_locale') as Locale;
+            if (saved && (saved === 'en' || saved === 'tr')) {
+                setLocale(saved);
+            } else {
+                const browserLang = navigator.language.split('-')[0];
+                if (browserLang === 'tr') {
+                    setLocale('tr');
+                }
             }
-        }
+        });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const toggleLanguage = () => {

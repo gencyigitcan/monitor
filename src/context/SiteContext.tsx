@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { SiteData } from '@/components/StatusCard';
 import { checkSiteStatus } from '@/app/actions';
 
@@ -46,18 +46,30 @@ const INITIAL_SITES: SiteData[] = [
 export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [sites, setSites] = useState<SiteData[]>(INITIAL_SITES);
     const [isLoaded, setIsLoaded] = useState(false);
+    const sitesRef = useRef<SiteData[]>(sites);
+
+    useEffect(() => {
+        sitesRef.current = sites;
+    }, [sites]);
 
     // Load from localStorage
     useEffect(() => {
-        const saved = localStorage.getItem('pulse_sites');
-        if (saved) {
-            try {
-                setSites(JSON.parse(saved));
-            } catch (e) {
-                console.error("Failed to load sites", e);
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            const saved = localStorage.getItem('pulse_sites');
+            if (saved) {
+                try {
+                    setSites(JSON.parse(saved));
+                } catch (e) {
+                    console.error("Failed to load sites", e);
+                }
             }
-        }
-        setIsLoaded(true);
+            setIsLoaded(true);
+        });
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     // Save to localStorage
@@ -67,23 +79,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
     }, [sites, isLoaded]);
 
-    // Automatic polling
-    useEffect(() => {
-        if (!isLoaded || sites.length === 0) return;
-
-        const interval = setInterval(() => {
-            sites.forEach((site, index) => {
-                // Stagger checks slightly
-                setTimeout(() => refreshSite(site.id), index * 200);
-            });
-        }, 5000); // Check every 5 seconds
-
-        return () => clearInterval(interval);
-    }, [isLoaded, sites]); // restart timer if sites change (add/remove/update)
-
     const addSite = (newSiteData: Partial<SiteData>) => {
         const newSite: SiteData = {
-            id: Math.random().toString(36).substr(2, 9),
+            id: crypto.randomUUID(),
             name: newSiteData.name || 'Untitled',
             domain: newSiteData.domain || '',
             status: 'online',
@@ -96,9 +94,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSites(prev => [...prev, newSite]);
     };
 
-    const updateSite = (id: string, updatedData: Partial<SiteData>) => {
+    const updateSite = useCallback((id: string, updatedData: Partial<SiteData>) => {
         setSites(prev => prev.map(s => s.id === id ? { ...s, ...updatedData } : s));
-    };
+    }, []);
 
     const deleteSite = (id: string) => {
         setSites(prev => prev.filter(s => s.id !== id));
@@ -108,8 +106,8 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setSites(newSites);
     };
 
-    const refreshSite = async (id: string) => {
-        const site = sites.find(s => s.id === id);
+    const refreshSite = useCallback(async (id: string) => {
+        const site = sitesRef.current.find(s => s.id === id);
         if (!site) return;
 
         try {
@@ -117,18 +115,45 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const now = new Date();
             const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-            updateSite(id, {
-                status: result.status,
-                responseTime: result.responseTime,
-                lastChecked: `Today at ${timeString}`,
-                ssl: result.ssl ? result.ssl.valid : site.ssl,
-                sslDaysRemaining: result.ssl ? result.ssl.daysRemaining : undefined,
-                history: [...(site.history || []), result.responseTime].slice(-20) // Keep last 20
-            });
+            setSites(prev => prev.map(s => {
+                if (s.id !== id) return s;
+                return {
+                    ...s,
+                    status: result.status,
+                    responseTime: result.responseTime,
+                    lastChecked: `Today at ${timeString}`,
+                    ssl: result.ssl ? result.ssl.valid : s.ssl,
+                    sslDaysRemaining: result.ssl ? result.ssl.daysRemaining : undefined,
+                    history: [...(s.history || []), result.responseTime].slice(-20),
+                };
+            }));
         } catch (error) {
             console.error("Failed to check site", error);
         }
-    };
+    }, []);
+
+    // Automatic polling (preserves existing 5s interval without leaking timers)
+    useEffect(() => {
+        if (!isLoaded) return;
+
+        const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
+
+        const interval = setInterval(() => {
+            sitesRef.current.forEach((site, index) => {
+                const timer = setTimeout(() => {
+                    pendingTimers.delete(timer);
+                    void refreshSite(site.id);
+                }, index * 200);
+                pendingTimers.add(timer);
+            });
+        }, 5000);
+
+        return () => {
+            clearInterval(interval);
+            pendingTimers.forEach(clearTimeout);
+            pendingTimers.clear();
+        };
+    }, [isLoaded, refreshSite]);
 
     // Auto-refresh logic could stay here or component level. 
     // Keeping it simple: component triggering ensures we only check when viewing.

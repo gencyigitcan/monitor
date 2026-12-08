@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { SiteData } from './StatusCard';
 
 interface AddSiteModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onAdd: (site: any) => void;
+    onAdd: (site: Partial<SiteData>) => void;
 }
 
 export const AddSiteModal: React.FC<AddSiteModalProps> = ({ isOpen, onClose, onAdd }) => {
@@ -21,8 +22,7 @@ export const AddSiteModal: React.FC<AddSiteModalProps> = ({ isOpen, onClose, onA
         onAdd({
             name,
             domain,
-            type,
-            status: 'online', // Default mock status
+            status: 'online',
             responseTime: Math.floor(Math.random() * 200) + 20,
             lastChecked: 'Just now',
             ssl: true

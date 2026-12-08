@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { Activity, ArrowRight, Shield, Zap, Globe } from 'lucide-react';
+import { Activity, Shield, Zap, Globe } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export const Hero = ({ onScrollToDashboard }: { onScrollToDashboard: () => void }) => {
