@@ -21,6 +21,7 @@ import { Plus } from 'lucide-react';
 import { SortableItem } from '@/components/SortableItem';
 import { AddSiteModal } from '@/components/AddSiteModal';
 import { ConfirmModal } from '@/components/ConfirmModal';
+import { ResendAlertCard } from '@/components/ResendAlertCard';
 import type { SiteData } from '@/types/monitor';
 import { useSites } from '@/context/SiteContext';
 import { useToast } from '@/components/ToastProvider';
@@ -100,6 +101,8 @@ export default function AdminPage() {
                     </div>
                 </SortableContext>
             </DndContext>
+
+            <ResendAlertCard />
 
             <AddSiteModal
                 isOpen={isAddModalOpen}

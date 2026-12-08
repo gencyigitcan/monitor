@@ -50,6 +50,8 @@ export function applyCheckResult(
     status: result.status,
     responseTime: result.responseTime,
     statusCode: result.statusCode,
+    lastErrorCode: result.errorCode,
+    lastError: result.error,
     lastChecked: `Today at ${timeString}`,
     lastCheckedAt: now.toISOString(),
     ssl: result.ssl ? result.ssl.valid : monitor.ssl,

@@ -65,6 +65,16 @@ export const translations = {
             monitorDeleted: 'Monitor deleted',
             confirmDeleteTitle: 'Delete Monitor',
             confirmDeleteMessage: 'Are you sure? This will remove the monitor from the public page immediately.',
+            alertsTitle: 'Resend Email Alerts',
+            alertsDesc: 'Detailed Turkish incident & SSL alerts protected by free-tier cooldown and daily quota.',
+            alertsActive: 'Resend Connected',
+            alertsNotConfigured: 'RESEND_API_KEY Missing',
+            alertsDailyUsage: 'Daily Usage',
+            alertsRecipientPlaceholder: 'Recipient email (optional, uses default)',
+            alertsSendTest: 'Send Test Email',
+            alertsSending: 'Sending...',
+            alertsTestSent: 'Test email sent via Resend',
+            alertsTestFailed: 'Failed to send test email',
         }
     },
     tr: {
@@ -131,6 +141,16 @@ export const translations = {
             monitorDeleted: 'Monitör silindi',
             confirmDeleteTitle: 'Monitörü Sil',
             confirmDeleteMessage: 'Emin misiniz? Bu işlem monitörü herkese açık sayfadan anında kaldıracaktır.',
+            alertsTitle: 'Resend E-posta Bildirimleri',
+            alertsDesc: 'Ücretsiz plan kotasını koruyan cooldown destekli, detaylı Türkçe kesinti ve SSL bildirimleri.',
+            alertsActive: 'Resend Bağlı',
+            alertsNotConfigured: 'RESEND_API_KEY Tanımlı Değil',
+            alertsDailyUsage: 'Günlük Kullanım',
+            alertsRecipientPlaceholder: 'Test alıcı e-postası (boş bırakılırsa varsayılan kullanılır)',
+            alertsSendTest: 'Test E-postası Gönder',
+            alertsSending: 'Gönderiliyor...',
+            alertsTestSent: 'Test e-postası Resend üzerinden gönderildi',
+            alertsTestFailed: 'Test e-postası gönderilemedi',
         }
     }
 };

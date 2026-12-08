@@ -89,13 +89,53 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const result = await checkSiteStatus(site.domain);
+      let pendingTransition: 'down' | 'recovered' | 'none' = 'none';
+      let updatedSnapshot: SiteData | null = null;
+
       setSites((prev) =>
         prev.map((s) => {
           if (s.id !== id) return s;
-          const { updated } = applyCheckResult(s, result);
+          const { updated, transition } = applyCheckResult(s, result);
+          pendingTransition = transition;
+          updatedSnapshot = updated;
           return updated;
         }),
       );
+
+      const snapshot = updatedSnapshot as SiteData | null;
+      if (snapshot && pendingTransition !== 'none') {
+        void fetch('/api/alerts/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            monitorId: snapshot.id,
+            monitorName: snapshot.name,
+            domain: snapshot.domain,
+            type: pendingTransition,
+            statusCode: result.statusCode,
+            responseTime: result.responseTime,
+            errorCode: result.errorCode,
+            errorDetail: result.error,
+            sslDaysRemaining: result.ssl?.daysRemaining,
+          }),
+        }).catch(() => {});
+      }
+
+      if (snapshot && result.ssl && result.ssl.daysRemaining <= 14) {
+        void fetch('/api/alerts/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            monitorId: snapshot.id,
+            monitorName: snapshot.name,
+            domain: snapshot.domain,
+            type: 'ssl_expiring',
+            sslDaysRemaining: result.ssl.daysRemaining,
+            sslExpiryDate: result.ssl.expiryDate,
+            sslAuthorized: result.ssl.authorized,
+          }),
+        }).catch(() => {});
+      }
     } catch (error) {
       console.error('Failed to check site', error);
     }

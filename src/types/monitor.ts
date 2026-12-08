@@ -9,6 +9,8 @@ export interface Monitor {
   status: MonitorStatus;
   responseTime: number;
   statusCode?: number;
+  lastErrorCode?: string;
+  lastError?: string;
   lastChecked: string;
   lastCheckedAt?: string;
   ssl: boolean;
